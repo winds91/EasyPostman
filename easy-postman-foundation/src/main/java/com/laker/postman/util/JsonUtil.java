@@ -3,17 +3,26 @@ package com.laker.postman.util;
 import cn.hutool.core.text.CharSequenceUtil;
 import lombok.experimental.UtilityClass;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.core.util.DefaultIndenter;
 import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.core.util.Separators;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.util.RawValue;
 
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Json 工具类
@@ -33,6 +42,12 @@ public class JsonUtil {
             .configure(JsonReadFeature.ALLOW_JAVA_COMMENTS, true)
             .defaultPrettyPrinter(DEFAULT_PRETTY_PRINTER)
             .build();
+    private static final ObjectReader sortableJsonReader = mapper.reader().without(JsonReadFeature.ALLOW_JAVA_COMMENTS);
+
+    /** 供同包工具基于统一配置（注释支持、美化格式）派生专用 mapper。 */
+    static JsonMapper sharedMapper() {
+        return mapper;
+    }
 
     /**
      * 创建 ObjectNode
@@ -149,11 +164,100 @@ public class JsonUtil {
      * @return json
      */
     public static String toJsonPrettyStr(String json) {
-        JsonNode rootNode = mapper.readTree(json);
-        if (containsJsonComment(json)) {
-            return formatJsonWithComments(json);
+        try (JsonParser parser = mapper.createParser(json)) {
+            JsonToken token = parser.nextToken();
+            if (containsJsonComment(json)) {
+                parser.skipChildren();
+                requireEndOfJson(parser);
+                return formatJsonWithComments(json);
+            }
+            if (token == null) {
+                return "null";
+            }
+
+            StringWriter formatted = new StringWriter();
+            try (JsonGenerator generator = mapper.writerWithDefaultPrettyPrinter().createGenerator(formatted)) {
+                do {
+                    if (token.isNumeric()) {
+                        // 保留原始数字文本，包括负零、小数尾零和指数。
+                        generator.writeNumber(parser.getString());
+                    } else {
+                        generator.copyCurrentEvent(parser);
+                    }
+                    if (parser.streamReadContext().inRoot()) {
+                        break;
+                    }
+                    token = parser.nextToken();
+                } while (token != null);
+                requireEndOfJson(parser);
+            }
+            return formatted.toString();
         }
-        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(rootNode);
+    }
+
+    /**
+     * 递归排序 JSON 对象的键，保留数组顺序和数字原文。输入须为无注释的 JSON 对象或数组。
+     */
+    public static String toJsonPrettyStrWithSortedKeys(String json) {
+        try (JsonParser parser = sortableJsonReader.createParser(json)) {
+            JsonToken root = parser.nextToken();
+            if (root != JsonToken.START_OBJECT && root != JsonToken.START_ARRAY) {
+                throw new StreamReadException(parser, "Expected a JSON object or array");
+            }
+            Object sorted = readSortedJsonValue(parser);
+            requireEndOfJson(parser);
+            return toJsonPrettyStr(sorted);
+        }
+    }
+
+    private static Object readSortedJsonValue(JsonParser parser) {
+        return switch (parser.currentToken()) {
+            case START_OBJECT -> {
+                Map<String, Object> fields = new TreeMap<>();
+                while (parser.nextToken() == JsonToken.PROPERTY_NAME) {
+                    String name = parser.currentName();
+                    parser.nextToken();
+                    fields.put(name, readSortedJsonValue(parser));
+                }
+                yield fields;
+            }
+            case START_ARRAY -> {
+                List<Object> values = new ArrayList<>();
+                while (parser.nextToken() != JsonToken.END_ARRAY) {
+                    values.add(readSortedJsonValue(parser));
+                }
+                yield values;
+            }
+            // 只写回已由 Jackson 校验的数字 token。
+            case VALUE_NUMBER_INT, VALUE_NUMBER_FLOAT -> new RawValue(parser.getString());
+            case VALUE_STRING -> parser.getString();
+            case VALUE_TRUE -> true;
+            case VALUE_FALSE -> false;
+            case VALUE_NULL -> null;
+            default -> throw new StreamReadException(parser, "Expected a JSON value");
+        };
+    }
+
+    private static void requireEndOfJson(JsonParser parser) {
+        if (parser.nextToken() != null) {
+            throw new StreamReadException(parser, "Expected a single JSON value", parser.currentTokenLocation());
+        }
+    }
+
+    /**
+     * Validates a JSON body using the shared comment support. Empty and comment-only bodies are allowed.
+     *
+     * @throws JacksonException if the body contains a syntax error or more than one root value
+     */
+    public static void validateJson(String json) {
+        try (JsonParser parser = mapper.createParser(json)) {
+            JsonToken token = parser.nextToken();
+            if (token == null) {
+                return;
+            }
+            parser.skipChildren();
+            requireEndOfJson(parser);
+        }
     }
 
     /**
@@ -167,13 +271,37 @@ public class JsonUtil {
     }
 
     /**
-     * 清理 json 注释（去除注释后返回纯 JSON）
+     * 清理 json 注释（去除注释后返回紧凑的纯 JSON）。
+     * 按 token 流式复制：数字保留原始文本（不丢精度），重复字段和字段顺序原样保留。
      *
      * @param json 待清理的 json
-     * @return 清理后的 json
+     * @return 清理后的 json；空内容或仅含注释时返回空字符串
+     * @throws JacksonException JSON 语法错误或包含多个根值时
      */
     public static String cleanJsonComments(String json) {
-        return mapper.readTree(json).toString();
+        StringWriter out = new StringWriter(json.length());
+        try (JsonParser parser = mapper.createParser(json);
+             JsonGenerator generator = mapper.createGenerator(out)) {
+            JsonToken token = parser.nextToken();
+            if (token == null) {
+                return "";
+            }
+            int depth = 0;
+            do {
+                if (token == JsonToken.VALUE_NUMBER_INT || token == JsonToken.VALUE_NUMBER_FLOAT) {
+                    generator.writeNumber(parser.getString());
+                } else {
+                    generator.copyCurrentEvent(parser);
+                }
+                if (token.isStructStart()) {
+                    depth++;
+                } else if (token.isStructEnd()) {
+                    depth--;
+                }
+            } while (depth > 0 && (token = parser.nextToken()) != null);
+            requireEndOfJson(parser);
+        }
+        return out.toString();
     }
 
 

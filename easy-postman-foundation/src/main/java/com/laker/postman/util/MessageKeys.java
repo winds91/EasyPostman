@@ -55,6 +55,8 @@ public final class MessageKeys {
     public static final String UPDATE_IGNORE_VERSION = "update.ignore_version";
     public static final String UPDATE_DOWNLOADING = "update.downloading";
     public static final String UPDATE_CONNECTING = "update.connecting";
+    public static final String UPDATE_CHECKING = "update.checking";
+    public static final String UPDATE_CHECK_IN_PROGRESS = "update.check_in_progress";
     public static final String UPDATE_CANCEL_DOWNLOAD = "update.cancel_download";
     public static final String UPDATE_DOWNLOAD_CANCELLED = "update.download_cancelled";
     public static final String UPDATE_DOWNLOAD_FAILED = "update.download_failed";
@@ -494,6 +496,19 @@ public final class MessageKeys {
     public static final String VARIABLE_TYPE_GLOBAL = "variable.type.global";
     public static final String VARIABLE_TYPE_BUILT_IN = "variable.type.built_in";
     public static final String VARIABLE_TYPE_UNDEFINED = "variable.type.undefined";
+    public static final String VARIABLE_HOVER_CLICK_TO_EDIT = "variable.hover.click_to_edit";
+    public static final String VARIABLE_HOVER_EDIT_HINT = "variable.hover.edit_hint";
+    public static final String VARIABLE_HOVER_EMPTY_VALUE = "variable.hover.empty_value";
+    public static final String VARIABLE_HOVER_READONLY_RUNTIME = "variable.hover.readonly.runtime";
+    public static final String VARIABLE_HOVER_READONLY_ITERATION_DATA = "variable.hover.readonly.iteration_data";
+    public static final String VARIABLE_HOVER_READONLY_BUILT_IN = "variable.hover.readonly.built_in";
+    public static final String VARIABLE_HOVER_ADD_TO = "variable.hover.add_to";
+    public static final String VARIABLE_HOVER_ADD = "variable.hover.add";
+    public static final String VARIABLE_HOVER_SAVE_FAILED = "variable.hover.save_failed";
+    public static final String VARIABLE_HOVER_SAVED = "variable.hover.saved";
+    public static final String VARIABLE_HOVER_COPIED = "variable.hover.copied";
+    public static final String VARIABLE_HOVER_OPEN_MANAGER = "variable.hover.open_manager";
+    public static final String VARIABLE_HOVER_RESOLVED = "variable.hover.resolved";
     public static final String REQUEST_ASSISTANT_COLLAPSE = "request.assistant.collapse";
     public static final String REQUEST_ASSISTANT_CODE_SNIPPET_TITLE = "request.assistant.code_snippet.title";
     public static final String REQUEST_ASSISTANT_CODE_COPIED = "request.assistant.code_snippet.copied";
@@ -535,6 +550,7 @@ public final class MessageKeys {
     public static final String SHORTCUT_RESET_CONFIRM = "shortcut.reset_confirm";
     public static final String SHORTCUT_RESET_SUCCESS = "shortcut.reset_success";
     public static final String EXIT_APP = "exit.app";
+    public static final String SHORTCUT_TOGGLE_COMMENT = "shortcut.toggle_comment";
     public static final String SETTINGS_SHORTCUTS_TITLE = "settings.shortcuts.title";
     public static final String SHORTCUT_LABEL_FORMAT = "shortcut.label.format";
     public static final String SHORTCUT_DOUBLE_CLICK_HINT = "shortcut.double_click_hint";
@@ -1111,6 +1127,7 @@ public final class MessageKeys {
     public static final String PERFORMANCE_NODE_NAME_EMPTY = "performance.node.name.empty";
     public static final String PERFORMANCE_MSG_EXECUTION_INTERRUPTED = "performance.msg.execution_interrupted";
     public static final String PERFORMANCE_MSG_ITERATION_FAILED_CONTINUING = "performance.msg.iteration_failed_continuing";
+    public static final String PERFORMANCE_MSG_DRAIN_TIMEOUT_CANCELLED = "performance.msg.drain_timeout_cancelled";
     public static final String PERFORMANCE_MSG_EXECUTION_COMPLETED = "performance.msg.execution_completed";
     public static final String PERFORMANCE_RESULT_CANCELLED = "performance.result.cancelled";
     public static final String PERFORMANCE_MSG_PRE_SCRIPT_FAILED = "performance.msg.pre_script_failed";
@@ -1200,6 +1217,7 @@ public final class MessageKeys {
     public static final String MSG_ONLY_HTTP_SUPPORTED = "msg.only_http_supported";
     public static final String MSG_ONLY_HTTP_SSE_WS_SUPPORTED = "msg.only_http_sse_ws_supported";
     public static final String PERFORMANCE_MSG_SAVE_SUCCESS = "performance.msg.save_success";
+    public static final String PERFORMANCE_MSG_SAVE_TOO_LARGE = "performance.msg.save_too_large";
     public static final String PERFORMANCE_PROTOCOL_HTTP = "performance.protocol.http";
     public static final String PERFORMANCE_PROTOCOL_WEBSOCKET = "performance.protocol.websocket";
     public static final String PERFORMANCE_PROTOCOL_SSE = "performance.protocol.sse";
@@ -1702,6 +1720,14 @@ public final class MessageKeys {
     public static final String RESPONSE_BODY_AUTO_SORT_JSON_KEYS = "response.body.auto_sort_json_keys";
     public static final String RESPONSE_BODY_AUTO_SORT_JSON_KEYS_TOOLTIP = "response.body.auto_sort_json_keys.tooltip";
     public static final String RESPONSE_BODY_SKIP_AUTO_PROCESSING_LARGE = "response.body.skip_auto_processing_large";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_TOOLTIP = "response.body.jsonpath_filter.tooltip";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_PLACEHOLDER = "response.body.jsonpath_filter.placeholder";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_NO_MATCH = "response.body.jsonpath_filter.no_match";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_NOT_JSON = "response.body.jsonpath_filter.not_json";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_UNAVAILABLE = "response.body.jsonpath_filter.unavailable";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_SOURCE_TOO_LARGE = "response.body.jsonpath_filter.source_too_large";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_RESULT_TOO_LARGE = "response.body.jsonpath_filter.result_too_large";
+    public static final String RESPONSE_BODY_JSONPATH_FILTER_INVALID = "response.body.jsonpath_filter.invalid";
     public static final String SETTINGS_GENERAL_STARTUP_SPLASH = "settings.general.startup_splash";
     public static final String SETTINGS_GENERAL_STARTUP_SPLASH_TOOLTIP = "settings.general.startup_splash.tooltip";
     public static final String SETTINGS_GENERAL_SIDEBAR_EXPANDED = "settings.general.sidebar_expanded";
@@ -1754,6 +1780,10 @@ public final class MessageKeys {
 
     // ============ 请求Body相关 ============
     public static final String REQUEST_BODY_NONE = "request.body.none";
+    public static final String REQUEST_BODY_JSON_INVALID = "request.body.json.invalid";
+    public static final String REQUEST_BODY_JSON_INVALID_NUMBER = "request.body.json.invalid_number";
+    public static final String REQUEST_BODY_JSON_VALIDATION_LIMIT = "request.body.json.validation_limit";
+    public static final String REQUEST_BODY_JSON_MISSING_COMMA = "request.body.json.missing_comma";
     public static final String REQUEST_BODY_BINARY_FILE = "request.body.binary.file";
     public static final String REQUEST_BODY_BINARY_BROWSE = "request.body.binary.browse";
     public static final String REQUEST_BODY_BINARY_SELECT_FILE = "request.body.binary.select_file";
